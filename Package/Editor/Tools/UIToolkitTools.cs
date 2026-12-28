@@ -814,7 +814,7 @@ namespace UnityMCP.Editor.Tools
                             name = obj.name,
                             type = obj.GetType().Name,
                             assetPath = string.IsNullOrEmpty(assetPath) ? null : assetPath,
-                            instanceId = ObjectIdUtility.GetId(obj)
+                            instanceId = ObjectIdUtilities.GetId(obj)
                         };
                     }
                     return new
@@ -1239,9 +1239,9 @@ namespace UnityMCP.Editor.Tools
 
                     // Strategy 1: Try as instance ID (integer)
                     // Scene objects typically have negative instance IDs
-                    if (TryConvertToLong(value, out long instanceId))
+                    if (ObjectIdUtilities.TryParseId(value, out long instanceId))
                     {
-                        newObj = ObjectIdUtility.FromId(instanceId);
+                        newObj = ObjectIdUtilities.FindById(instanceId);
                         if (newObj != null)
                         {
                             resolvedSource = $"instanceId:{instanceId}";
@@ -1329,7 +1329,7 @@ namespace UnityMCP.Editor.Tools
                         {
                             name = newObj.name,
                             type = newObj.GetType().Name,
-                            instanceId = ObjectIdUtility.GetId(newObj),
+                            instanceId = ObjectIdUtilities.GetId(newObj),
                             isSceneObject,
                             assetPath = isSceneObject ? null : newAssetPath
                         },
@@ -1384,34 +1384,6 @@ namespace UnityMCP.Editor.Tools
             }
 
             return false;
-        }
-
-        /// <summary>
-        /// Tries to convert a value to an object identifier.
-        /// </summary>
-        private static bool TryConvertToLong(object value, out long result)
-        {
-            result = 0;
-
-            switch (value)
-            {
-                case int intVal:
-                    result = intVal;
-                    return true;
-                case long longVal:
-                    result = longVal;
-                    return true;
-                case float floatVal:
-                    result = (long)floatVal;
-                    return true;
-                case double doubleVal:
-                    result = (long)doubleVal;
-                    return true;
-                case string strVal:
-                    return long.TryParse(strVal, out result);
-                default:
-                    return false;
-            }
         }
 
         /// <summary>

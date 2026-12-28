@@ -264,9 +264,9 @@ namespace UnityMCP.Editor.Tools
                     success = true,
                     message = $"Added component '{componentTypeName}' to '{targetGameObject.name}'.",
                     gameObject = targetGameObject.name,
-                    instanceID = ObjectIdUtility.GetId(targetGameObject),
+                    instanceID = ObjectIdUtilities.GetId(targetGameObject),
                     componentType = componentTypeName,
-                    componentInstanceID = ObjectIdUtility.GetId(newComponent),
+                    componentInstanceID = ObjectIdUtilities.GetId(newComponent),
                     propertyResults = propertyResults.Count > 0 ? propertyResults : null
                 };
             }
@@ -326,7 +326,7 @@ namespace UnityMCP.Editor.Tools
 
             try
             {
-                long componentInstanceId = ObjectIdUtility.GetId(componentToRemove);
+                long componentInstanceId = ObjectIdUtilities.GetId(componentToRemove);
                 Undo.DestroyObjectImmediate(componentToRemove);
 
                 EditorUtility.SetDirty(targetGameObject);
@@ -336,7 +336,7 @@ namespace UnityMCP.Editor.Tools
                     success = true,
                     message = $"Removed component '{componentTypeName}' from '{targetGameObject.name}'.",
                     gameObject = targetGameObject.name,
-                    instanceID = ObjectIdUtility.GetId(targetGameObject),
+                    instanceID = ObjectIdUtilities.GetId(targetGameObject),
                     removedComponentType = componentTypeName,
                     removedComponentInstanceID = componentInstanceId
                 };
@@ -440,9 +440,9 @@ namespace UnityMCP.Editor.Tools
                 success = failCount == 0,
                 message,
                 gameObject = targetGameObject.name,
-                instanceID = ObjectIdUtility.GetId(targetGameObject),
+                instanceID = ObjectIdUtilities.GetId(targetGameObject),
                 componentType = componentTypeName,
-                componentInstanceID = ObjectIdUtility.GetId(component),
+                componentInstanceID = ObjectIdUtilities.GetId(component),
                 propertyResults = results
             };
         }
@@ -537,7 +537,7 @@ namespace UnityMCP.Editor.Tools
                     gameObject = new
                     {
                         name = targetGameObject.name,
-                        instanceId = ObjectIdUtility.GetId(targetGameObject)
+                        instanceId = ObjectIdUtilities.GetId(targetGameObject)
                     },
                     totalProperties,
                     truncated,
@@ -861,7 +861,7 @@ namespace UnityMCP.Editor.Tools
             // Auto-detect search method if not specified
             if (string.IsNullOrEmpty(normalizedMethod))
             {
-                if (long.TryParse(target, out _))
+                if (int.TryParse(target, out _))
                 {
                     normalizedMethod = "by_id";
                 }
@@ -882,7 +882,7 @@ namespace UnityMCP.Editor.Tools
                 case "by_id":
                     if (long.TryParse(target, out long instanceId))
                     {
-                        var obj = ObjectIdUtility.FromId(instanceId);
+                        var obj = ObjectIdUtilities.FindById(instanceId);
                         if (obj is GameObject gameObject)
                         {
                             return gameObject;

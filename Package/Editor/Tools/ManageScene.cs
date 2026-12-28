@@ -581,7 +581,7 @@ namespace UnityMCP.Editor.Tools
             // Try to parse as instance ID first
             if (long.TryParse(target, out long instanceId))
             {
-                var obj = ObjectIdUtility.FromId(instanceId);
+                var obj = ObjectIdUtilities.FindById(instanceId);
                 if (obj is GameObject gameObject)
                 {
                     return gameObject;
@@ -675,7 +675,7 @@ namespace UnityMCP.Editor.Tools
             var summary = new Dictionary<string, object>
             {
                 { "name", gameObject.name },
-                { "instanceID", ObjectIdUtility.GetId(gameObject) },
+                { "instanceID", ObjectIdUtilities.GetId(gameObject) },
                 { "activeSelf", gameObject.activeSelf },
                 { "activeInHierarchy", gameObject.activeInHierarchy },
                 { "tag", gameObject.tag },

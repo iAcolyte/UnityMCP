@@ -32,7 +32,7 @@ namespace UnityMCP.Editor.Tools.VFX
             // Try instance ID first
             if (long.TryParse(target, out long instanceId))
             {
-                var obj = ObjectIdUtility.FromId(instanceId);
+                var obj = ObjectIdUtilities.FindById(instanceId);
                 if (obj is GameObject gameObject)
                 {
                     return gameObject;

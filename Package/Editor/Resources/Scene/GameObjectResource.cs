@@ -22,7 +22,7 @@ namespace UnityMCP.Editor.Resources.Scene
         [MCPResource("scene://gameobject/{id}", "GameObject details by instance ID")]
         public static object GetGameObject([MCPParam("id", "Instance ID of the GameObject")] long instanceId)
         {
-            var unityObject = ObjectIdUtility.FromId(instanceId);
+            var unityObject = ObjectIdUtilities.FindById(instanceId);
 
             if (unityObject == null)
             {
@@ -53,7 +53,7 @@ namespace UnityMCP.Editor.Resources.Scene
         [MCPResource("scene://gameobject/{id}/components", "List of components on a GameObject")]
         public static object GetGameObjectComponents([MCPParam("id", "Instance ID of the GameObject")] long instanceId)
         {
-            var unityObject = ObjectIdUtility.FromId(instanceId);
+            var unityObject = ObjectIdUtilities.FindById(instanceId);
 
             if (unityObject == null)
             {
@@ -93,7 +93,7 @@ namespace UnityMCP.Editor.Resources.Scene
                 {
                     type = component.GetType().Name,
                     fullType = component.GetType().FullName,
-                    instanceId = ObjectIdUtility.GetId(component),
+                    instanceId = ObjectIdUtilities.GetId(component),
                     enabled = IsComponentEnabled(component),
                     isMissing = false
                 });
@@ -119,7 +119,7 @@ namespace UnityMCP.Editor.Resources.Scene
             [MCPParam("id", "Instance ID of the GameObject")] long instanceId,
             [MCPParam("type", "Type name of the component")] string componentType)
         {
-            var unityObject = ObjectIdUtility.FromId(instanceId);
+            var unityObject = ObjectIdUtilities.FindById(instanceId);
 
             if (unityObject == null)
             {
@@ -192,7 +192,7 @@ namespace UnityMCP.Editor.Resources.Scene
                 .Select(c => new
                 {
                     type = c.GetType().Name,
-                    instanceId = ObjectIdUtility.GetId(c),
+                    instanceId = ObjectIdUtilities.GetId(c),
                     enabled = IsComponentEnabled(c)
                 })
                 .ToArray();
@@ -204,7 +204,7 @@ namespace UnityMCP.Editor.Resources.Scene
                 childrenInfo.Add(new
                 {
                     name = child.name,
-                    instanceId = ObjectIdUtility.GetId(child.gameObject),
+                    instanceId = ObjectIdUtilities.GetId(child.gameObject),
                     isActive = child.gameObject.activeSelf
                 });
             }
@@ -212,7 +212,7 @@ namespace UnityMCP.Editor.Resources.Scene
             return new
             {
                 name = gameObject.name,
-                instanceId = ObjectIdUtility.GetId(gameObject),
+                instanceId = ObjectIdUtilities.GetId(gameObject),
                 tag = gameObject.tag,
                 layer = gameObject.layer,
                 layerName = LayerMask.LayerToName(gameObject.layer),
@@ -235,7 +235,7 @@ namespace UnityMCP.Editor.Resources.Scene
                     parent = transform.parent != null ? new
                     {
                         name = transform.parent.name,
-                        instanceId = ObjectIdUtility.GetId(transform.parent.gameObject)
+                        instanceId = ObjectIdUtilities.GetId(transform.parent.gameObject)
                     } : null,
                     childCount = transform.childCount,
                     children = childrenInfo.ToArray(),
@@ -281,11 +281,11 @@ namespace UnityMCP.Editor.Resources.Scene
             {
                 type = componentType.Name,
                 fullType = componentType.FullName,
-                instanceId = ObjectIdUtility.GetId(component),
+                instanceId = ObjectIdUtilities.GetId(component),
                 gameObject = new
                 {
                     name = gameObject.name,
-                    instanceId = ObjectIdUtility.GetId(gameObject)
+                    instanceId = ObjectIdUtilities.GetId(gameObject)
                 },
                 enabled = IsComponentEnabled(component),
                 serializedProperties = properties,
@@ -317,7 +317,7 @@ namespace UnityMCP.Editor.Resources.Scene
                     {
                         name = objRef.name,
                         type = objRef.GetType().Name,
-                        instanceId = ObjectIdUtility.GetId(objRef)
+                        instanceId = ObjectIdUtilities.GetId(objRef)
                     } : null;
                 case SerializedPropertyType.LayerMask:
                     return property.intValue;
@@ -390,7 +390,7 @@ namespace UnityMCP.Editor.Resources.Scene
                 result["materialCount"] = renderer.sharedMaterials.Length;
                 result["materials"] = renderer.sharedMaterials
                     .Where(m => m != null)
-                    .Select(m => new { name = m.name, instanceId = ObjectIdUtility.GetId(m) })
+                    .Select(m => new { name = m.name, instanceId = ObjectIdUtilities.GetId(m) })
                     .ToArray();
             }
             else if (component is Collider collider)
@@ -434,7 +434,7 @@ namespace UnityMCP.Editor.Resources.Scene
             }
             else if (component is AudioSource audioSource)
             {
-                result["clip"] = audioSource.clip != null ? new { name = audioSource.clip.name, instanceId = ObjectIdUtility.GetId(audioSource.clip) } : null;
+                result["clip"] = audioSource.clip != null ? new { name = audioSource.clip.name, instanceId = ObjectIdUtilities.GetId(audioSource.clip) } : null;
                 result["volume"] = audioSource.volume;
                 result["pitch"] = audioSource.pitch;
                 result["loop"] = audioSource.loop;

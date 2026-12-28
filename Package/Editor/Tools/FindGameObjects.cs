@@ -9,7 +9,7 @@ using UnityMCP.Editor;
 using UnityMCP.Editor.Core;
 using UnityMCP.Editor.Utilities;
 
-#pragma warning disable CS0618 // Object.FindObjectOfType/FindObjectsOfType are deprecated but still functional
+#pragma warning disable CS0618 // Object.FindObject(s)OfType is deprecated but still functional
 
 namespace UnityMCP.Editor.Tools
 {
@@ -99,7 +99,7 @@ namespace UnityMCP.Editor.Tools
                 throw MCPException.InvalidParams($"Invalid instance ID: '{searchTerm}'. Must be an integer.");
             }
 
-            var obj = ObjectIdUtility.FromId(instanceId);
+            var obj = ObjectIdUtilities.FindById(instanceId);
 
             if (obj is GameObject gameObject)
             {
@@ -476,7 +476,7 @@ namespace UnityMCP.Editor.Tools
                 var gameObject = results[i];
                 if (gameObject != null)
                 {
-                    instanceIds.Add(ObjectIdUtility.GetId(gameObject));
+                    instanceIds.Add(ObjectIdUtilities.GetId(gameObject));
                 }
             }
 

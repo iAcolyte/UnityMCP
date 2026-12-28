@@ -16,7 +16,7 @@ using UnityMCP.Editor.Services;
 using UnityMCP.Editor.Utilities;
 
 
-#pragma warning disable CS0618 // Object.FindObjectOfType/FindObjectsOfType are deprecated but still functional
+#pragma warning disable CS0618 // Object.FindObject(s)OfType is deprecated but still functional
 
 namespace UnityMCP.Editor.Tools
 {
@@ -407,7 +407,7 @@ namespace UnityMCP.Editor.Tools
                 if (applied)
                 {
                     EditorUtility.SetDirty(go);
-                    results.Add(new { target = targetStr, success = true, instance_id = ObjectIdUtility.GetId(go), name = go.name });
+                    results.Add(new { target = targetStr, success = true, instance_id = ObjectIdUtilities.GetId(go), name = go.name });
                     successCount++;
                 }
                 else
@@ -571,7 +571,7 @@ namespace UnityMCP.Editor.Tools
             // Add to manifest
             manifest.Add(new
             {
-                instance_id = ObjectIdUtility.GetId(go),
+                instance_id = ObjectIdUtilities.GetId(go),
                 name = go.name,
                 element_type = type,
                 depth
@@ -1358,7 +1358,7 @@ namespace UnityMCP.Editor.Tools
             // Try instance ID first
             if (long.TryParse(target, out long instanceId))
             {
-                var obj = ObjectIdUtility.FromId(instanceId);
+                var obj = ObjectIdUtilities.FindById(instanceId);
                 if (obj is GameObject gameObject)
                 {
                     return gameObject;

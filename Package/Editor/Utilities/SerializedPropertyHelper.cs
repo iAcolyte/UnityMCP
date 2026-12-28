@@ -336,7 +336,7 @@ namespace UnityMCP.Editor.Utilities
 
             return new Dictionary<string, object>
             {
-                { "$ref", ObjectIdUtility.GetId(unityObject) },
+                { "$ref", ObjectIdUtilities.GetId(unityObject) },
                 { "$name", unityObject.name },
                 { "$type", unityObject.GetType().Name }
             };
@@ -599,16 +599,12 @@ namespace UnityMCP.Editor.Utilities
                             return true;
                         }
                         // Auto-resolve raw instance IDs for convenience
-                        try
-                        {
-                            long instanceId = Convert.ToInt64(value);
-                            property.objectReferenceValue = ObjectIdUtility.FromId(instanceId);
-                            return true;
-                        }
-                        catch
+                        if (!ObjectIdUtilities.TryParseId(value, out long instanceId))
                         {
                             return false;
                         }
+                        property.objectReferenceValue = ObjectIdUtilities.FindById(instanceId);
+                        return true;
 
                     default:
                         // Unsupported type - fall back to reflection
@@ -843,11 +839,12 @@ namespace UnityMCP.Editor.Utilities
             UnityEngine.Object resolvedObject = null;
             string refDescription = "";
 
-            // Resolve by instance ID (integer; JSON deserialization may produce int or long)
+            // Resolve by instance ID (integer)
+            // JSON deserialization may produce int or long
             if (refValue is int || refValue is long)
             {
                 long instanceId = Convert.ToInt64(refValue);
-                resolvedObject = ObjectIdUtility.FromId(instanceId);
+                resolvedObject = ObjectIdUtilities.FindById(instanceId);
                 refDescription = $"instance {instanceId}";
                 if (resolvedObject == null)
                 {

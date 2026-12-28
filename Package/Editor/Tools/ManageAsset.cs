@@ -1021,7 +1021,7 @@ namespace UnityMCP.Editor.Tools
 
             if (!isFolder && asset != null)
             {
-                info["instanceID"] = ObjectIdUtility.GetId(asset);
+                info["instanceID"] = ObjectIdUtilities.GetId(asset);
 
                 // Get file info
                 string fullPath = Path.GetFullPath(path);

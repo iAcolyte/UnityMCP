@@ -81,7 +81,7 @@ namespace UnityMCP.Editor.Tools
                     target = new
                     {
                         name = targetGameObject.name,
-                        instanceID = ObjectIdUtility.GetId(targetGameObject),
+                        instanceID = ObjectIdUtilities.GetId(targetGameObject),
                         path = gameObjectPath
                     },
                     locked = lockView
@@ -118,7 +118,7 @@ namespace UnityMCP.Editor.Tools
             // Try to parse as instance ID first
             if (long.TryParse(target, out long instanceId))
             {
-                var resolvedObject = ObjectIdUtility.FromId(instanceId);
+                var resolvedObject = ObjectIdUtilities.FindById(instanceId);
                 if (resolvedObject is GameObject gameObject)
                 {
                     return gameObject;

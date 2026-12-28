@@ -38,7 +38,7 @@ namespace UnityMCP.Editor.Resources.Editor
                         title = window.titleContent?.text ?? "Unknown",
                         type = window.GetType().Name,
                         fullTypeName = window.GetType().FullName,
-                        instanceId = ObjectIdUtility.GetId(window),
+                        instanceId = ObjectIdUtilities.GetId(window),
                         position = new
                         {
                             x = window.position.x,
@@ -88,13 +88,13 @@ namespace UnityMCP.Editor.Resources.Editor
                 {
                     title = focusedWindow.titleContent?.text ?? "Unknown",
                     type = focusedWindow.GetType().Name,
-                    instanceId = ObjectIdUtility.GetId(focusedWindow)
+                    instanceId = ObjectIdUtilities.GetId(focusedWindow)
                 } : null,
                 mouseOverWindow = mouseOverWindow != null ? new
                 {
                     title = mouseOverWindow.titleContent?.text ?? "Unknown",
                     type = mouseOverWindow.GetType().Name,
-                    instanceId = ObjectIdUtility.GetId(mouseOverWindow)
+                    instanceId = ObjectIdUtilities.GetId(mouseOverWindow)
                 } : null,
                 windows = windowInfoList.ToArray(),
                 windowTypesSummary = windowTypeCounts

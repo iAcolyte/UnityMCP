@@ -546,7 +546,7 @@ namespace UnityMCP.Editor.Tools
                 if (targetGameObject != null)
                 {
                     string gameObjectName = targetGameObject.name;
-                    long instanceId = ObjectIdUtility.GetId(targetGameObject);
+                    long instanceId = ObjectIdUtilities.GetId(targetGameObject);
                     Undo.DestroyObjectImmediate(targetGameObject);
                     deletedObjects.Add(new { name = gameObjectName, instanceID = instanceId });
                 }
@@ -651,7 +651,7 @@ namespace UnityMCP.Editor.Tools
                 success = true,
                 message = $"Duplicated '{sourceGameObject.name}' as '{duplicatedGameObject.name}'.",
                 originalName = sourceGameObject.name,
-                originalId = ObjectIdUtility.GetId(sourceGameObject),
+                originalId = ObjectIdUtilities.GetId(sourceGameObject),
                 duplicatedObject = BuildGameObjectData(duplicatedGameObject)
             };
         }
@@ -762,7 +762,7 @@ namespace UnityMCP.Editor.Tools
             // Try instance ID first
             if (long.TryParse(target, out long instanceId))
             {
-                var obj = ObjectIdUtility.FromId(instanceId);
+                var obj = ObjectIdUtilities.FindById(instanceId);
                 if (obj is GameObject gameObject)
                 {
                     return gameObject;
@@ -829,7 +829,7 @@ namespace UnityMCP.Editor.Tools
             // Try instance ID first (single result)
             if (long.TryParse(target, out long instanceId))
             {
-                var obj = ObjectIdUtility.FromId(instanceId);
+                var obj = ObjectIdUtilities.FindById(instanceId);
                 if (obj is GameObject gameObject)
                 {
                     results.Add(gameObject);
@@ -1471,7 +1471,7 @@ namespace UnityMCP.Editor.Tools
             return new
             {
                 name = gameObject.name,
-                instanceID = ObjectIdUtility.GetId(gameObject),
+                instanceID = ObjectIdUtilities.GetId(gameObject),
                 activeSelf = gameObject.activeSelf,
                 activeInHierarchy = gameObject.activeInHierarchy,
                 tag = gameObject.tag,

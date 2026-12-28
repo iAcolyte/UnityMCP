@@ -197,7 +197,7 @@ namespace UnityMCP.Editor.Resources.Project
                 sun = sun != null ? new
                 {
                     name = sun.name,
-                    instanceId = ObjectIdUtility.GetId(sun),
+                    instanceId = ObjectIdUtilities.GetId(sun),
                     lightType = sun.type.ToString(),
                     color = FormatColor(sun.color),
                     intensity = sun.intensity

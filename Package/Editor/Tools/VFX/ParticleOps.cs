@@ -31,7 +31,7 @@ namespace UnityMCP.Editor.Tools.VFX
                 success = true,
                 message = $"Particle system '{particleSystem.name}' started playing.",
                 gameObject = particleSystem.name,
-                instanceID = ObjectIdUtility.GetId(particleSystem.gameObject),
+                instanceID = ObjectIdUtilities.GetId(particleSystem.gameObject),
                 isPlaying = particleSystem.isPlaying,
                 withChildren
             };
@@ -55,7 +55,7 @@ namespace UnityMCP.Editor.Tools.VFX
                 success = true,
                 message = $"Particle system '{particleSystem.name}' paused.",
                 gameObject = particleSystem.name,
-                instanceID = ObjectIdUtility.GetId(particleSystem.gameObject),
+                instanceID = ObjectIdUtilities.GetId(particleSystem.gameObject),
                 isPaused = particleSystem.isPaused,
                 withChildren
             };
@@ -83,7 +83,7 @@ namespace UnityMCP.Editor.Tools.VFX
                 success = true,
                 message = $"Particle system '{particleSystem.name}' stopped.",
                 gameObject = particleSystem.name,
-                instanceID = ObjectIdUtility.GetId(particleSystem.gameObject),
+                instanceID = ObjectIdUtilities.GetId(particleSystem.gameObject),
                 isStopped = particleSystem.isStopped,
                 cleared = clearParticles,
                 withChildren
@@ -110,7 +110,7 @@ namespace UnityMCP.Editor.Tools.VFX
                 success = true,
                 message = $"Particle system '{particleSystem.name}' restarted.",
                 gameObject = particleSystem.name,
-                instanceID = ObjectIdUtility.GetId(particleSystem.gameObject),
+                instanceID = ObjectIdUtilities.GetId(particleSystem.gameObject),
                 isPlaying = particleSystem.isPlaying,
                 withChildren
             };
@@ -132,7 +132,7 @@ namespace UnityMCP.Editor.Tools.VFX
                 success = true,
                 gameObject = particleSystem.name,
                 path = VFXCommon.GetGameObjectPath(particleSystem.gameObject),
-                instanceID = ObjectIdUtility.GetId(particleSystem.gameObject),
+                instanceID = ObjectIdUtilities.GetId(particleSystem.gameObject),
                 state = new
                 {
                     isPlaying = particleSystem.isPlaying,
@@ -219,7 +219,7 @@ namespace UnityMCP.Editor.Tools.VFX
                     ? $"Successfully set {successCount} property(ies) on particle system."
                     : $"Set {successCount} property(ies), {failCount} failed.",
                 gameObject = particleSystem.name,
-                instanceID = ObjectIdUtility.GetId(particleSystem.gameObject),
+                instanceID = ObjectIdUtilities.GetId(particleSystem.gameObject),
                 results
             };
         }

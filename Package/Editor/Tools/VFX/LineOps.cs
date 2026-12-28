@@ -97,8 +97,8 @@ namespace UnityMCP.Editor.Tools.VFX
                 message = $"LineRenderer created on '{gameObject.name}'.",
                 gameObject = gameObject.name,
                 path = VFXCommon.GetGameObjectPath(gameObject),
-                instanceID = ObjectIdUtility.GetId(gameObject),
-                componentInstanceID = ObjectIdUtility.GetId(lineRenderer),
+                instanceID = ObjectIdUtilities.GetId(gameObject),
+                componentInstanceID = ObjectIdUtilities.GetId(lineRenderer),
                 positionCount = lineRenderer.positionCount
             };
         }
@@ -125,8 +125,8 @@ namespace UnityMCP.Editor.Tools.VFX
                 success = true,
                 gameObject = lineRenderer.name,
                 path = VFXCommon.GetGameObjectPath(lineRenderer.gameObject),
-                instanceID = ObjectIdUtility.GetId(lineRenderer.gameObject),
-                componentInstanceID = ObjectIdUtility.GetId(lineRenderer),
+                instanceID = ObjectIdUtilities.GetId(lineRenderer.gameObject),
+                componentInstanceID = ObjectIdUtilities.GetId(lineRenderer),
                 positionCount = lineRenderer.positionCount,
                 positions = positionsList,
                 useWorldSpace = lineRenderer.useWorldSpace,
@@ -265,7 +265,7 @@ namespace UnityMCP.Editor.Tools.VFX
                 success = true,
                 message = $"Modified {modifiedProperties.Count} property(ies) on LineRenderer.",
                 gameObject = lineRenderer.name,
-                instanceID = ObjectIdUtility.GetId(lineRenderer.gameObject),
+                instanceID = ObjectIdUtilities.GetId(lineRenderer.gameObject),
                 modifiedProperties,
                 positionCount = lineRenderer.positionCount
             };

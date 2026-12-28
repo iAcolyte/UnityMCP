@@ -72,13 +72,13 @@ namespace UnityMCP.Editor.Tools
                 {
                     foreach (var idValue in instanceIds)
                     {
-                        if (!TryParseInstanceId(idValue, out long instanceId))
+                        if (!ObjectIdUtilities.TryParseId(idValue, out long instanceId))
                         {
                             Debug.LogWarning($"[SelectionTools] Invalid instance ID format: {idValue}");
                             continue;
                         }
 
-                        var resolvedObject = ObjectIdUtility.FromId(instanceId);
+                        var resolvedObject = ObjectIdUtilities.FindById(instanceId);
                         if (resolvedObject != null)
                         {
                             objectsToSelect.Add(resolvedObject);
@@ -182,7 +182,7 @@ namespace UnityMCP.Editor.Tools
             var baseData = new Dictionary<string, object>
             {
                 { "name", selectedObject.name },
-                { "instanceId", ObjectIdUtility.GetId(selectedObject) },
+                { "instanceId", ObjectIdUtilities.GetId(selectedObject) },
                 { "type", selectedObject.GetType().Name }
             };
 
@@ -257,19 +257,6 @@ namespace UnityMCP.Editor.Tools
             {
                 return gameObject.name;
             }
-        }
-
-        private static bool TryParseInstanceId(object value, out long instanceId)
-        {
-            instanceId = 0;
-
-            if (value == null) return false;
-            if (value is int intValue) { instanceId = intValue; return true; }
-            if (value is long longValue) { instanceId = longValue; return true; }
-            if (value is double doubleValue) { instanceId = (long)doubleValue; return true; }
-            if (value is string stringValue && long.TryParse(stringValue, out long parsedValue)) { instanceId = parsedValue; return true; }
-
-            return false;
         }
 
         #endregion

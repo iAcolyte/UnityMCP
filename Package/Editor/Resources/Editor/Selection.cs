@@ -30,13 +30,13 @@ namespace UnityMCP.Editor.Resources.Editor
                 activeObject = activeObject != null ? new
                 {
                     name = activeObject.name,
-                    instanceId = ObjectIdUtility.GetId(activeObject),
+                    instanceId = ObjectIdUtilities.GetId(activeObject),
                     type = activeObject.GetType().Name
                 } : null,
                 activeGameObject = activeGameObject != null ? new
                 {
                     name = activeGameObject.name,
-                    instanceId = ObjectIdUtility.GetId(activeGameObject),
+                    instanceId = ObjectIdUtilities.GetId(activeGameObject),
                     tag = activeGameObject.tag,
                     layer = LayerMask.LayerToName(activeGameObject.layer),
                     isActive = activeGameObject.activeInHierarchy,
@@ -51,7 +51,7 @@ namespace UnityMCP.Editor.Resources.Editor
                 selectedGameObjects = selectedGameObjects.Select(gameObject => new
                 {
                     name = gameObject.name,
-                    instanceId = ObjectIdUtility.GetId(gameObject),
+                    instanceId = ObjectIdUtilities.GetId(gameObject),
                     tag = gameObject.tag,
                     layer = LayerMask.LayerToName(gameObject.layer),
                     isActive = gameObject.activeInHierarchy
@@ -61,7 +61,7 @@ namespace UnityMCP.Editor.Resources.Editor
                     .Select(asset => new
                     {
                         name = asset.name,
-                        instanceId = ObjectIdUtility.GetId(asset),
+                        instanceId = ObjectIdUtilities.GetId(asset),
                         type = asset.GetType().Name,
                         assetPath = AssetDatabase.GetAssetPath(asset)
                     }).ToArray(),

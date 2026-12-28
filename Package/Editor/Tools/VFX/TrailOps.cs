@@ -29,8 +29,8 @@ namespace UnityMCP.Editor.Tools.VFX
                 success = true,
                 gameObject = trailRenderer.name,
                 path = VFXCommon.GetGameObjectPath(trailRenderer.gameObject),
-                instanceID = ObjectIdUtility.GetId(trailRenderer.gameObject),
-                componentInstanceID = ObjectIdUtility.GetId(trailRenderer),
+                instanceID = ObjectIdUtilities.GetId(trailRenderer.gameObject),
+                componentInstanceID = ObjectIdUtilities.GetId(trailRenderer),
                 time = trailRenderer.time,
                 startWidth = trailRenderer.startWidth,
                 endWidth = trailRenderer.endWidth,
@@ -195,7 +195,7 @@ namespace UnityMCP.Editor.Tools.VFX
                 success = true,
                 message = $"Modified {modifiedProperties.Count} property(ies) on TrailRenderer.",
                 gameObject = trailRenderer.name,
-                instanceID = ObjectIdUtility.GetId(trailRenderer.gameObject),
+                instanceID = ObjectIdUtilities.GetId(trailRenderer.gameObject),
                 modifiedProperties
             };
         }
@@ -219,7 +219,7 @@ namespace UnityMCP.Editor.Tools.VFX
                 success = true,
                 message = $"Trail cleared on '{trailRenderer.name}'.",
                 gameObject = trailRenderer.name,
-                instanceID = ObjectIdUtility.GetId(trailRenderer.gameObject),
+                instanceID = ObjectIdUtilities.GetId(trailRenderer.gameObject),
                 previousPositionCount,
                 currentPositionCount = trailRenderer.positionCount
             };

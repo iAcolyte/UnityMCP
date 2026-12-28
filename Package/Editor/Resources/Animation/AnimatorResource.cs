@@ -86,7 +86,7 @@ namespace UnityMCP.Editor.Resources.Animation
             {
                 name = animatorController.name,
                 assetPath = assetPath,
-                instanceId = ObjectIdUtility.GetId(animatorController),
+                instanceId = ObjectIdUtilities.GetId(animatorController),
                 layerCount = animatorController.layers.Length,
                 layers = layers.ToArray(),
                 parameterCount = animatorController.parameters.Length,

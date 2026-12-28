@@ -38,7 +38,7 @@ namespace UnityMCP.Editor.Resources.Editor
                 prefabRoot = prefabRoot != null ? new
                 {
                     name = prefabRoot.name,
-                    instanceId = ObjectIdUtility.GetId(prefabRoot),
+                    instanceId = ObjectIdUtilities.GetId(prefabRoot),
                     childCount = prefabRoot.transform.childCount,
                     componentCount = prefabRoot.GetComponents<UnityEngine.Component>().Length
                 } : null,

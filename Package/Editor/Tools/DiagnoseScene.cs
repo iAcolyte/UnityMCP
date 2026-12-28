@@ -476,9 +476,7 @@ namespace UnityMCP.Editor.Tools
                                 break;
                             }
 
-                            if (property.propertyType == SerializedPropertyType.ObjectReference &&
-                                property.objectReferenceValue == null &&
-                                ObjectIdUtility.HasReference(property))
+                            if (ObjectIdUtilities.HasDanglingReference(property))
                             {
                                 string gameObjectPath = GetGameObjectPath(gameObject);
                                 string componentTypeName = component.GetType().Name;

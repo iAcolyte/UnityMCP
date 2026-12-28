@@ -401,7 +401,7 @@ namespace UnityMCP.Editor.Tools
                         guid,
                         name = prefabAsset.name,
                         sourceGameObject = targetGameObject.name,
-                        sourceInstanceID = ObjectIdUtility.GetId(targetGameObject),
+                        sourceInstanceID = ObjectIdUtilities.GetId(targetGameObject),
                         wasOverwritten = prefabExists
                     },
                     stageInfo = BuildCurrentStageInfo()
@@ -506,7 +506,7 @@ namespace UnityMCP.Editor.Tools
             // Try instance ID first
             if (long.TryParse(target, out long instanceId))
             {
-                var obj = ObjectIdUtility.FromId(instanceId);
+                var obj = ObjectIdUtilities.FindById(instanceId);
                 if (obj is GameObject gameObject)
                 {
                     return gameObject;

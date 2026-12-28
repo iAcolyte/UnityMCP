@@ -16,7 +16,7 @@ using UnityMCP.Editor.Utilities;
 #endif
 
 
-#pragma warning disable CS0618 // Object.FindObjectOfType/FindObjectsOfType are deprecated but still functional
+#pragma warning disable CS0618 // Object.FindObject(s)OfType is deprecated but still functional
 
 namespace UnityMCP.Editor.Tools
 {
@@ -130,7 +130,7 @@ namespace UnityMCP.Editor.Tools
             {
                 success = true,
                 canvas_name = canvas.gameObject.name,
-                instance_id = ObjectIdUtility.GetId(canvas.gameObject),
+                instance_id = ObjectIdUtilities.GetId(canvas.gameObject),
                 max_depth = maxDepth,
                 include_style = includeStyle,
                 tree
@@ -165,7 +165,7 @@ namespace UnityMCP.Editor.Tools
             {
                 { "success", true },
                 { "name", go.name },
-                { "instance_id", ObjectIdUtility.GetId(go) },
+                { "instance_id", ObjectIdUtilities.GetId(go) },
                 { "active", go.activeSelf },
                 { "active_in_hierarchy", go.activeInHierarchy },
                 { "element_type", elementType },
@@ -203,7 +203,7 @@ namespace UnityMCP.Editor.Tools
                 result["parent"] = new Dictionary<string, object>
                 {
                     { "name", go.transform.parent.gameObject.name },
-                    { "instance_id", ObjectIdUtility.GetId(go.transform.parent.gameObject) }
+                    { "instance_id", ObjectIdUtilities.GetId(go.transform.parent.gameObject) }
                 };
             }
 
@@ -337,7 +337,7 @@ namespace UnityMCP.Editor.Tools
                     var match = new Dictionary<string, object>
                     {
                         { "name", go.name },
-                        { "instance_id", ObjectIdUtility.GetId(go) },
+                        { "instance_id", ObjectIdUtilities.GetId(go) },
                         { "active", go.activeSelf },
                         { "element_type", detectedType },
                         { "canvas", canvas.gameObject.name },
@@ -419,7 +419,7 @@ namespace UnityMCP.Editor.Tools
                 canvasSummaries.Add(new Dictionary<string, object>
                 {
                     { "name", go.name },
-                    { "instance_id", ObjectIdUtility.GetId(go) },
+                    { "instance_id", ObjectIdUtilities.GetId(go) },
                     { "active", go.activeInHierarchy },
                     { "render_mode", canvas.renderMode.ToString() },
                     { "sort_order", canvas.sortingOrder },
@@ -450,7 +450,7 @@ namespace UnityMCP.Editor.Tools
             var node = new Dictionary<string, object>
             {
                 ["name"] = go.name,
-                ["instance_id"] = ObjectIdUtility.GetId(go),
+                ["instance_id"] = ObjectIdUtilities.GetId(go),
                 ["active"] = go.activeSelf,
                 ["element_type"] = elementType
             };
@@ -845,7 +845,7 @@ namespace UnityMCP.Editor.Tools
             // Try instance ID first
             if (long.TryParse(target, out long instanceId))
             {
-                var obj = ObjectIdUtility.FromId(instanceId);
+                var obj = ObjectIdUtilities.FindById(instanceId);
                 if (obj is GameObject gameObject)
                 {
                     return gameObject;

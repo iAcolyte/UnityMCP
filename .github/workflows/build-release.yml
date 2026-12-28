@@ -1,13 +1,20 @@
 name: Build and Release
 
+# Push (not pull_request) so merges of fork PRs also release: workflows
+# triggered by fork pull_request events never receive repository secrets.
 on:
-  pull_request:
-    types: [closed]
+  push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and assemble everything, upload the package as an artifact, push nothing"
+        type: boolean
+        default: false
 
+# Release pushes use the GitHub App token, so GITHUB_TOKEN only needs read.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
@@ -16,51 +23,29 @@ concurrency:
 jobs:
   version:
     runs-on: ubuntu-latest
-    if: github.event.pull_request.merged == true || github.event_name == 'workflow_dispatch'
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      # Full history + tags: version selection reads release tag subjects.
+      - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           fetch-tags: true
 
+      # Reuses the version if this commit was already released (so re-runs resume, never re-publish);
+      # otherwise the higher of (latest tag + 1 patch) and package.json, for manual minor/major bumps.
       - name: Generate version
         id: version
         run: |
-          # Get latest semver tag (x.y.z format)
-          git fetch --tags
-          LATEST=$(git tag -l --sort=-v:refname | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | head -n1)
-
-          if [ -z "$LATEST" ]; then
-            # No tags exist - let package.json decide the first version
-            AUTO_VERSION="0.0.0"
-          else
-            # Increment patch version from latest tag
-            MAJOR=$(echo "$LATEST" | cut -d. -f1)
-            MINOR=$(echo "$LATEST" | cut -d. -f2)
-            PATCH=$(echo "$LATEST" | cut -d. -f3)
-            AUTO_VERSION="$MAJOR.$MINOR.$((PATCH + 1))"
-          fi
-
-          # Get version from package.json
-          PKG_VERSION=$(grep '"version"' Package/package.json | sed 's/.*"version": "\([^"]*\)".*/\1/')
-
-          # Use the higher of auto-incremented or package.json version
-          # This allows manual minor/major bumps via package.json while
-          # still auto-incrementing patches for regular releases
-          VERSION=$(printf '%s\n%s' "$AUTO_VERSION" "$PKG_VERSION" | sort -V | tail -n1)
-
-          echo "Latest tag: $LATEST"
-          echo "Auto-increment version: $AUTO_VERSION"
-          echo "Package.json version: $PKG_VERSION"
+          VERSION=$(bash .github/scripts/select-version.sh "$(git rev-parse --short=7 HEAD)" Package/package.json)
           echo "Selected version: $VERSION"
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
   build-windows:
     needs: [version]
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build Windows DLL
         shell: bash
@@ -71,7 +56,7 @@ jobs:
             -o UnityMCPProxy.dll \
             -lws2_32
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-plugin
           path: Proxy~/UnityMCPProxy.dll
@@ -80,7 +65,7 @@ jobs:
     needs: [version]
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build macOS Bundle (Universal)
         run: |
@@ -91,7 +76,7 @@ jobs:
             -arch arm64 -arch x86_64 \
             -framework CoreFoundation -framework Security
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos-plugin
           path: Proxy~/UnityMCPProxy.bundle
@@ -100,7 +85,7 @@ jobs:
     needs: [version]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build Linux Shared Library
         run: |
@@ -110,7 +95,7 @@ jobs:
             -o libUnityMCPProxy.so \
             -lpthread
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-plugin
           path: Proxy~/libUnityMCPProxy.so
@@ -121,65 +106,102 @@ jobs:
     steps:
       - name: Generate App token
         id: app-token
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ secrets.APP_ID }}
+          # 'app-id' is deprecated in v3; 'client-id' accepts the App ID or Client ID.
+          client-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
-      - uses: actions/checkout@v4
+      # Exact commit that triggered the run (or the branch chosen for a dry run).
+      - uses: actions/checkout@v7
         with:
           token: ${{ steps.app-token.outputs.token }}
-          ref: main
+          ref: ${{ github.sha }}
+          path: src
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Download Windows artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: windows-plugin
-          path: Package/Plugins/Windows/x86_64/
+          path: artifacts/windows-plugin
 
       - name: Download macOS artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: macos-plugin
-          path: Package/Plugins/macOS/
+          path: artifacts/macos-plugin
 
       - name: Download Linux artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: linux-plugin
-          path: Package/Plugins/Linux/x86_64/
+          path: artifacts/linux-plugin
 
-      - name: Update version strings
-        run: |
-          VERSION="${{ needs.version.outputs.version }}"
-          sed -i 's/"version": "[^"]*"/"version": "'"$VERSION"'"/' Package/package.json
-          sed -i 's/const string ServerVersion = "[^"]*"/const string ServerVersion = "'"$VERSION"'"/' Package/Editor/Core/MCPServer.cs
-
-      - name: Copy README and LICENSE to Package
-        run: |
-          cp README.md Package/
-          cp LICENSE Package/
-
-      - name: Commit and tag
+      - name: Determine release state
+        id: state
+        working-directory: src
         env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          bash .github/scripts/check-release-ref.sh "$GITHUB_REF" "$DRY_RUN"
+          SHORT=$(git rev-parse --short=7 HEAD)
+          STATE=$(bash .github/scripts/release-state.sh "$VERSION" "$SHORT")
+          echo "Release $VERSION from main@$SHORT: $STATE"
+          if [ "$STATE" = "conflict" ]; then
+            echo "::error::Tag $VERSION already exists for a different commit."
+            exit 1
+          fi
+          echo "short=$SHORT" >> "$GITHUB_OUTPUT"
+          echo "state=$STATE" >> "$GITHUB_OUTPUT"
+
+      - name: Assemble and commit latest branch
+        if: steps.state.outputs.state == 'new'
+        working-directory: src
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          SHORT: ${{ steps.state.outputs.short }}
         run: |
           git config user.name "Aloy the Cat[bot]"
           git config user.email "aloy-the-cat[bot]@users.noreply.github.com"
-          git remote set-url origin https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git
-          git add Package/Plugins/ Package/package.json Package/Editor/Core/MCPServer.cs Package/README.md Package/LICENSE
-          if git diff --staged --quiet; then
-            echo "No changes to commit, skipping release"
+          if git ls-remote --exit-code --heads origin latest >/dev/null; then
+            git fetch origin latest:refs/remotes/origin/latest
+            git worktree add -B latest ../dist origin/latest
           else
-            VERSION="${{ needs.version.outputs.version }}"
+            git worktree add --orphan -b latest ../dist
+          fi
+          bash .github/scripts/assemble-package.sh . ../artifacts ../dist "$VERSION"
+          bash .github/scripts/verify-package.sh ../dist "$VERSION"
+          git -C ../dist add -A
+          git -C ../dist commit -q -m "Release $VERSION (from main@$SHORT)"
+          git -C ../dist tag "$VERSION"
 
-            # Check if tag already exists
-            if git rev-parse "$VERSION" >/dev/null 2>&1; then
-              echo "::error::Tag $VERSION already exists. This should not happen with auto-increment."
-              exit 1
-            fi
+      - name: Upload assembled package (dry run)
+        if: inputs.dry_run && steps.state.outputs.state == 'new'
+        uses: actions/upload-artifact@v7
+        with:
+          name: upm-package-${{ needs.version.outputs.version }}
+          path: dist/
 
-            git commit -m "Release $VERSION"
-            git tag "$VERSION"
-            git push origin main --tags
+      - name: Push latest and tag
+        if: ${{ !inputs.dry_run && steps.state.outputs.state == 'new' }}
+        working-directory: src
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          # Atomic: the branch and its tag update together or not at all. Nothing is pushed to main.
+          git push --atomic origin refs/heads/latest:refs/heads/latest "refs/tags/$VERSION"
+
+      - name: Create GitHub Release
+        if: ${{ !inputs.dry_run }}
+        working-directory: src
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if ! gh release view "$VERSION" >/dev/null 2>&1; then
+            bash .github/scripts/release-notes.sh "$VERSION" "$GITHUB_SHA" > ../release-notes.md
+            gh release create "$VERSION" --verify-tag --notes-file ../release-notes.md
           fi
