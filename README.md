@@ -2,7 +2,7 @@
 
 ![Unity 2022.3+](https://img.shields.io/badge/Unity-2022.3%2B-black?logo=unity)
 ![Unity 6 Compatible](https://img.shields.io/badge/Unity%206-Compatible-brightgreen?logo=unity)
-![Release](https://img.shields.io/github/v/tag/emeryporter/UnityMCP?label=version)
+![Release](https://img.shields.io/github/v/tag/iAcolyte/UnityMCP?label=version)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 
 Unity-native [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server for AI-powered game development. Connect Claude, Codex, Cursor, and other AI assistants directly to the Unity Editor — no Node.js, Python, or external runtimes required. Install the package and start building.
@@ -45,7 +45,7 @@ Releases now ship on a dedicated `latest` branch, and every native plugin in the
 ### Latest version (recommended)
 
 ```
-https://github.com/emeryporter/UnityMCP.git#latest
+https://github.com/iAcolyte/UnityMCP.git#latest
 ```
 
 ### Specific version
@@ -53,10 +53,10 @@ https://github.com/emeryporter/UnityMCP.git#latest
 Append a `#version` tag to pin to a release:
 
 ```
-https://github.com/emeryporter/UnityMCP.git#3.0.0
+https://github.com/iAcolyte/UnityMCP.git#3.0.0
 ```
 
-See [Releases](https://github.com/emeryporter/UnityMCP/releases) for available versions.
+See [Releases](https://github.com/iAcolyte/UnityMCP/releases) for available versions.
 
 Versions before 3.0 use https://github.com/emeryporter/UnityMCP.git?path=/Package#2.2.x.
 
@@ -65,7 +65,7 @@ Versions before 3.0 use https://github.com/emeryporter/UnityMCP.git?path=/Packag
 Starting with 3.0, the `main` branch no longer contains the native plugin, so a `?path=/Package` URL without a version stops working. To upgrade:
 
 1. Open your project's `Packages/manifest.json`.
-2. Change the `com.emeryporter.unitymcp` entry to `https://github.com/emeryporter/UnityMCP.git#latest` (or a pinned version such as `#3.0.0`).
+2. Change the `com.emeryporter.unitymcp` entry to `https://github.com/iAcolyte/UnityMCP.git#latest` (or a pinned version such as `#3.0.0`).
 3. Restart Unity. Native plugins load once per editor session.
 
 URLs pinned to a 2.x version (`?path=/Package#2.2.x`) keep working, but won't receive updates.

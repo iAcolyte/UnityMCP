@@ -11,7 +11,7 @@ namespace UnityMCP.Editor.Core
     /// </summary>
     internal static class InstallSourceCheck
     {
-        internal const string LatestInstallUrl = "https://github.com/emeryporter/UnityMCP.git#latest";
+        internal const string LatestInstallUrl = "https://github.com/iAcolyte/UnityMCP.git#latest";
 
         /// <summary>
         /// If the plugin file exists but won't load (unsupported platform, broken binary), reports the load

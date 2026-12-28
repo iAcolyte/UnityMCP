@@ -12,12 +12,12 @@ on:
         type: boolean
         default: false
 
-# Release pushes use the GitHub App token, so GITHUB_TOKEN only needs read.
+# Build jobs only read source. Only the release job on main can publish.
 permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: publish-upm
   cancel-in-progress: false
 
 jobs:
@@ -63,7 +63,7 @@ jobs:
 
   build-macos:
     needs: [version]
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
 
@@ -101,22 +101,17 @@ jobs:
           path: Proxy~/libUnityMCPProxy.so
 
   release:
+    if: github.ref == 'refs/heads/main' || inputs.dry_run
     needs: [version, build-windows, build-macos, build-linux]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Generate App token
-        id: app-token
-        uses: actions/create-github-app-token@v3
-        with:
-          # 'app-id' is deprecated in v3; 'client-id' accepts the App ID or Client ID.
-          client-id: ${{ secrets.APP_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-
       # Exact commit that triggered the run (or the branch chosen for a dry run).
       - uses: actions/checkout@v7
         with:
-          token: ${{ steps.app-token.outputs.token }}
           ref: ${{ github.sha }}
+          persist-credentials: ${{ !inputs.dry_run }}
           path: src
           fetch-depth: 0
           fetch-tags: true
@@ -164,8 +159,8 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           SHORT: ${{ steps.state.outputs.short }}
         run: |
-          git config user.name "Aloy the Cat[bot]"
-          git config user.email "aloy-the-cat[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git ls-remote --exit-code --heads origin latest >/dev/null; then
             git fetch origin latest:refs/remotes/origin/latest
             git worktree add -B latest ../dist origin/latest
@@ -198,7 +193,7 @@ jobs:
         if: ${{ !inputs.dry_run }}
         working-directory: src
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           if ! gh release view "$VERSION" >/dev/null 2>&1; then

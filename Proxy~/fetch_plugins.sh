@@ -7,7 +7,7 @@
 set -euo pipefail
 
 ref="${1:-latest}"
-upstream="${UNITYMCP_UPSTREAM:-https://github.com/emeryporter/UnityMCP.git}"
+upstream="${UNITYMCP_UPSTREAM:-https://github.com/iAcolyte/UnityMCP.git}"
 
 if [[ "$ref" =~ ^([0-9]+)\.[0-9]+\.[0-9]+$ ]] && [ "${BASH_REMATCH[1]}" -lt 3 ]; then
     echo "Versions before 3.0.0 use a different layout; use a 3.x tag or 'latest'." >&2
