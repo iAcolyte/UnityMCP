@@ -145,6 +145,12 @@ namespace UnityMCP.Editor.UI.Tabs
             _verboseToggle.style.marginTop = 4;
             scrollView.Add(_verboseToggle);
 
+            scrollView.Add(new Button(Tools.CSharpExec.OpenReview)
+            {
+                text = "Review C# snippets…",
+                tooltip = "Local only. Keep the review window open and approve each snippet before it runs."
+            });
+
             scrollView.Add(CreateSpacer(12));
 
             // --- Batch Execution Section ---

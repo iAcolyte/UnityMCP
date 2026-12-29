@@ -91,6 +91,12 @@ namespace UnityMCP.Editor.Core
         /// </summary>
         public static bool IsInitialized => s_initialized;
 
+        // A native listener survives domain reload. Changing preferences alone
+        // does not change the address of that listener.
+        private const string LocalListenerKey = "UnityMCP.LocalListener";
+        internal static bool IsLocalListener => s_initialized && !RemoteAccessEnabled &&
+            SessionState.GetBool(LocalListenerKey, false);
+
         /// <summary>
         /// Gets or sets the TCP port the proxy binds to.
         /// Persisted in EditorPrefs so it survives domain reloads and editor restarts.
@@ -320,6 +326,8 @@ namespace UnityMCP.Editor.Core
 
                 int port = Port;
                 int result = StartServer(port);
+                if (result == 0)
+                    SessionState.SetBool(LocalListenerKey, !RemoteAccessEnabled);
                 if (result < 0)
                 {
                     Debug.LogWarning($"[MCPProxy] Failed to bind to port {port}. If you just updated the package, restart the Unity Editor. Otherwise, check if another Unity instance is using the same port.");

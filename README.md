@@ -15,6 +15,19 @@ Releases now ship on a dedicated `latest` branch, and every native plugin in the
 
 ---
 
+## Local C# snippets
+
+The `csharp-exec` tool uses the Unity Editor's bundled Roslyn compiler. Tested with Unity 6000.3.16f1 on Windows. The tool requires a loopback listener and explicit approval for each snippet.
+
+1. Start Unity MCP with Remote Access off. In **Status**, open **Review C# snippets…** and leave it open.
+2. Send `csharp-exec` a method body such as `{"code":"await Task.Yield(); return Selection.activeGameObject;"}` or an expression such as `{"code":"Selection.gameObjects.Length","expression":true}`.
+3. Read the entire snippet in Unity and click **Run once** or **Cancel**. Closing the window cancels pending work.
+4. Poll the same tool with `{"job_id":"<returned id>"}` and a fresh JSON-RPC request ID each time. The server keeps only the latest job until domain reload.
+
+Optional `target_id` resolves a Unity object as `target`. The async method body supports `return`, `await`, LINQ, UnityEngine and UnityEditor. Supply fully qualified names for other namespaces. Output is capped at 32,768 characters. Unity objects return their name and ID.
+
+**Only approve trusted code.** Snippets run with the Editor's privileges and can change files and scenes. The deadline (`timeout_seconds`, default 15, range 1–60) stops compilation and requests cooperative cancellation. Pass `token` to async calls and use `token.ThrowIfCancellationRequested()` in loops. Blocking code can freeze Unity. Each run loads an assembly until the next domain reload.
+
 ## Features
 
 - **100% Unity-native** — Runs entirely inside the Unity Editor as a single package. No sidecar processes to install or maintain.
