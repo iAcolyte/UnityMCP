@@ -55,6 +55,27 @@ These tools read loaded scene components in the Editor. They do not execute supp
 
    Sampling runs at the end of `FixedUpdate` or `Update`. Pausing suspends sampling. Only one recording is kept, with up to 8 channels and 4096 samples. A new recording or domain reload discards previous results. Retrieve the history before leaving Play Mode.
 
+## Physics, references and prefab comparison
+
+These read-only tools use the same scene IDs as `query_scene`.
+
+| Tool | Example arguments | Result |
+|---|---|---|
+| `inspect_physics` | `{"target_id":1234,"include_children":true}` | Up to 100 3D bodies, joints and colliders. Vectors are XYZ arrays. Rigidbody forces are accumulated for the next simulation step. Joint reactions are available in Play Mode. |
+| `inspect_physics` | `{"target_id":1234,"other_id":5678}` | Geometric penetration, separation vector for the first collider, and collision filter diagnostics. Use collider IDs when a GameObject has multiple colliders. |
+| `inspect_physics` | `{}` | The 32-layer collision matrix. |
+| `find_references` | `{"target_id":1234}` | Exact references in loaded scenes, including inactive objects, with owner IDs and serialized paths. |
+| `find_references` | `{"asset_path":"Assets/Scripts/Runner.cs","scope":"project","folder":"Assets/Prefabs"}` | Direct asset dependencies and serialized fields where available. Asset paths include sub-assets. |
+| `find_references` | `{"missing":true}` | Missing scripts and dangling references. Empty optional fields are ignored. |
+| `compare_prefabs` | `{"source_path":"Assets/A.prefab","other_path":"Assets/B.prefab"}` | Added, removed and changed objects, components and properties. |
+| `compare_prefabs` | `{"instance_id":1234}` | Compare an instance against its nearest prefab, including property overrides. |
+
+Penetration is independent of callbacks and layer policy. A null overlap means the pair has no supported primitive or convex shape. Layer overrides, triggers and kinematic bodies can affect actual simulation results.
+
+For comparison and reference results, pass `next_offset` as `offset` to continue a page. Project searches process 100 asset paths per batch. Pass `next_cursor` as `cursor` and reset the offset to zero to continue, even after an empty batch. Narrow the folder for large projects. Field-level project scans cover prefabs, materials and serialized `.asset` files. Unopened scenes and other formats report file dependencies only for asset path searches. Runtime assignments without serialized backing fields are outside this search.
+
+Across separate prefab assets, children match by name and occurrence and components by type and occurrence. Renaming a child can therefore appear as removal and addition. Scene instances use prefab source identity. Internal object references are compared relative to each root.
+
 ## Local C# snippets
 
 The `csharp-exec` tool uses the Unity Editor's bundled Roslyn compiler. Tested with Unity 6000.3.16f1 on Windows. The tool requires a loopback listener and explicit approval for each snippet.
