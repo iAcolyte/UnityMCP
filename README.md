@@ -3,11 +3,15 @@
 ![Unity 2022.3+](https://img.shields.io/badge/Unity-2022.3%2B-black?logo=unity)
 ![Unity 6 Compatible](https://img.shields.io/badge/Unity%206-Compatible-brightgreen?logo=unity)
 ![Release](https://img.shields.io/github/v/tag/iAcolyte/UnityMCP?label=version)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-blue)
 
 Unity-native [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server for AI-powered game development. Connect Claude, Codex, Cursor, and other AI assistants directly to the Unity Editor — no Node.js, Python, or external runtimes required. Install the package and start building.
 
 ---
+
+### Release platforms
+
+This fork publishes Windows x64 and Linux x64 plugins. On macOS, build the plugin from source with `Proxy~/build_macos.sh` and install the local package.
 
 ### New in v3.0
 

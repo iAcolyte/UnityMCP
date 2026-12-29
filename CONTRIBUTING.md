@@ -46,7 +46,7 @@ for t in .github/scripts/tests/test-*.sh; do bash "$t"; done
 
 Merging a pull request into `main` publishes a release automatically:
 
-1. CI builds the native plugins for Windows, macOS and Linux from `Proxy~/`.
+1. CI builds the native plugins for Windows and Linux from `Proxy~/`.
 2. It assembles the package (contents at the root, plus the plugins) and commits it to the `latest` branch.
 3. It tags that commit with the version and creates a GitHub Release.
 

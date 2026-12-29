@@ -61,26 +61,6 @@ jobs:
           name: windows-plugin
           path: Proxy~/UnityMCPProxy.dll
 
-  build-macos:
-    needs: [version]
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Build macOS Bundle (Universal)
-        run: |
-          cd Proxy~
-          clang -shared -O2 -DNDEBUG -DMG_ENABLE_LINES=0 -DMG_TLS=MG_TLS_BUILTIN \
-            proxy.c mongoose.c \
-            -o UnityMCPProxy.bundle \
-            -arch arm64 -arch x86_64 \
-            -framework CoreFoundation -framework Security
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: macos-plugin
-          path: Proxy~/UnityMCPProxy.bundle
-
   build-linux:
     needs: [version]
     runs-on: ubuntu-latest
@@ -102,7 +82,7 @@ jobs:
 
   release:
     if: github.ref == 'refs/heads/main' || inputs.dry_run
-    needs: [version, build-windows, build-macos, build-linux]
+    needs: [version, build-windows, build-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -121,12 +101,6 @@ jobs:
         with:
           name: windows-plugin
           path: artifacts/windows-plugin
-
-      - name: Download macOS artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: macos-plugin
-          path: artifacts/macos-plugin
 
       - name: Download Linux artifact
         uses: actions/download-artifact@v8

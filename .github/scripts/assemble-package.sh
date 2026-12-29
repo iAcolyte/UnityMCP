@@ -1,7 +1,7 @@
 #!/bin/bash
 # Assembles the publishable UPM package (package contents at the root) into a dist directory.
 # Usage: assemble-package.sh <src_repo_dir> <artifacts_dir> <dist_dir> <version>
-#   <artifacts_dir> holds windows-plugin/UnityMCPProxy.dll, macos-plugin/UnityMCPProxy.bundle,
+#   <artifacts_dir> holds windows-plugin/UnityMCPProxy.dll and
 #   linux-plugin/libUnityMCPProxy.so (the CI build outputs).
 # Everything in <dist_dir> except .git is replaced, so files deleted from the source disappear.
 set -euo pipefail
@@ -19,12 +19,10 @@ version="$4"
 # artifact path (relative to artifacts_dir) -> package-relative destination
 binary_sources=(
     "windows-plugin/UnityMCPProxy.dll"
-    "macos-plugin/UnityMCPProxy.bundle"
     "linux-plugin/libUnityMCPProxy.so"
 )
 binary_destinations=(
     "Plugins/Windows/x86_64/UnityMCPProxy.dll"
-    "Plugins/macOS/UnityMCPProxy.bundle"
     "Plugins/Linux/x86_64/libUnityMCPProxy.so"
 )
 
@@ -39,6 +37,8 @@ mkdir -p "$dist_dir"
 find "$dist_dir" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 
 cp -R "$src_dir/Package/." "$dist_dir/"
+# Keep the optional local macOS build and its metadata out of the release.
+rm -rf -- "$dist_dir/Plugins/macOS" "$dist_dir/Plugins/macOS.meta"
 
 for index in "${!binary_sources[@]}"; do
     destination="$dist_dir/${binary_destinations[$index]}"

@@ -31,9 +31,9 @@ test_valid_package_passes() {
 
 test_missing_binary_fails() {
     setup_valid_package
-    rm "$DIST/Plugins/macOS/UnityMCPProxy.bundle"
+    rm "$DIST/Plugins/Linux/x86_64/libUnityMCPProxy.so"
     run_verify
-    expect_failure_naming "Plugins/macOS/UnityMCPProxy.bundle"
+    expect_failure_naming "Plugins/Linux/x86_64/libUnityMCPProxy.so"
 }
 
 test_empty_binary_fails() {

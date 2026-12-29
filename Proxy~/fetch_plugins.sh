@@ -19,11 +19,10 @@ cd "$repo_root"
 
 binary_paths=(
     "Plugins/Windows/x86_64/UnityMCPProxy.dll"
-    "Plugins/macOS/UnityMCPProxy.bundle"
     "Plugins/Linux/x86_64/libUnityMCPProxy.so"
 )
 
-echo "Fetching native plugins from $upstream ($ref)..."
+echo "Fetching Windows and Linux plugins from $upstream ($ref)..."
 git fetch --no-tags --quiet "$upstream" "$ref"
 
 for binary_path in "${binary_paths[@]}"; do

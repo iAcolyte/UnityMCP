@@ -30,6 +30,9 @@ namespace UnityMCP.Editor.Core
                 return "[UnityMCP] Native plugin missing. Run Proxy~/fetch_plugins.sh or a Proxy~ build script.";
             }
 
+            if (Application.platform == RuntimePlatform.OSXEditor)
+                return "[UnityMCP] This fork ships Windows and Linux plugins. On macOS build Proxy~/build_macos.sh and install Package/ locally.";
+
             return $"[UnityMCP] The installation URL changed in 3.0. Please update to {LatestInstallUrl}";
         }
 

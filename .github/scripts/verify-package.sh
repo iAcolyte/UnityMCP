@@ -15,7 +15,6 @@ problems=()
 
 binaries=(
     "Plugins/Windows/x86_64/UnityMCPProxy.dll"
-    "Plugins/macOS/UnityMCPProxy.bundle"
     "Plugins/Linux/x86_64/libUnityMCPProxy.so"
 )
 

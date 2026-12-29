@@ -45,6 +45,8 @@ make_fixture_src() {
     echo "meta license" > "$src_dir/Package/LICENSE.meta"
     echo "meta dll" > "$src_dir/Package/Plugins/Windows/x86_64/UnityMCPProxy.dll.meta"
     echo "meta bundle" > "$src_dir/Package/Plugins/macOS/UnityMCPProxy.bundle.meta"
+    echo "local bundle" > "$src_dir/Package/Plugins/macOS/UnityMCPProxy.bundle"
+    echo "folder meta" > "$src_dir/Package/Plugins/macOS.meta"
     echo "meta so" > "$src_dir/Package/Plugins/Linux/x86_64/libUnityMCPProxy.so.meta"
     echo "root readme" > "$src_dir/README.md"
     echo "root license" > "$src_dir/LICENSE"
@@ -53,9 +55,8 @@ make_fixture_src() {
 # Creates CI-style artifact folders with distinct fake binaries in $1.
 make_fixture_artifacts() {
     local artifacts_dir="$1"
-    mkdir -p "$artifacts_dir/windows-plugin" "$artifacts_dir/macos-plugin" "$artifacts_dir/linux-plugin"
+    mkdir -p "$artifacts_dir/windows-plugin" "$artifacts_dir/linux-plugin"
     echo "fake dll" > "$artifacts_dir/windows-plugin/UnityMCPProxy.dll"
-    echo "fake bundle" > "$artifacts_dir/macos-plugin/UnityMCPProxy.bundle"
     echo "fake so" > "$artifacts_dir/linux-plugin/libUnityMCPProxy.so"
 }
 

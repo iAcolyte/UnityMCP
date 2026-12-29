@@ -30,10 +30,10 @@ test_places_binaries_and_metas() {
     setup_fixture
     assemble
     assert_same_content "$DIST/Plugins/Windows/x86_64/UnityMCPProxy.dll" "$ARTIFACTS/windows-plugin/UnityMCPProxy.dll"
-    assert_same_content "$DIST/Plugins/macOS/UnityMCPProxy.bundle" "$ARTIFACTS/macos-plugin/UnityMCPProxy.bundle"
+    assert_no_file "$DIST/Plugins/macOS"
+    assert_no_file "$DIST/Plugins/macOS.meta"
     assert_same_content "$DIST/Plugins/Linux/x86_64/libUnityMCPProxy.so" "$ARTIFACTS/linux-plugin/libUnityMCPProxy.so"
     assert_same_content "$DIST/Plugins/Windows/x86_64/UnityMCPProxy.dll.meta" "$SRC/Package/Plugins/Windows/x86_64/UnityMCPProxy.dll.meta"
-    assert_same_content "$DIST/Plugins/macOS/UnityMCPProxy.bundle.meta" "$SRC/Package/Plugins/macOS/UnityMCPProxy.bundle.meta"
     assert_same_content "$DIST/Plugins/Linux/x86_64/libUnityMCPProxy.so.meta" "$SRC/Package/Plugins/Linux/x86_64/libUnityMCPProxy.so.meta"
 }
 
