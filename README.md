@@ -15,6 +15,42 @@ Releases now ship on a dedicated `latest` branch, and every native plugin in the
 
 ---
 
+## Scene queries and runtime inspection
+
+These tools read loaded scene components in the Editor. They do not execute supplied C# or require the snippet window. Use them with trusted clients because private fields may contain sensitive data.
+
+1. Call `query_scene` with a component type. Use a fully qualified name if the short name is ambiguous.
+
+   ```json
+   {
+     "component": "Rigidbody",
+     "fields": ["name", "mass", "isKinematic"],
+     "where": ["mass < 0.01", "isKinematic == false", "name ~= wire"],
+     "include_inactive": true,
+     "limit": 20
+   }
+   ```
+
+   All conditions must match. Use `==`, `!=`, `<`, `<=`, `>`, `>=`, or case-insensitive substring matching with `~=`. Write text without additional quotes. Use `== null` for missing references. Pass `next_offset` as `offset` for the next page. Queries scan matching components again on each call.
+
+2. Use a returned component `id` as `target_id` in `inspect_runtime`. A GameObject ID plus `component` also works if exactly one component matches. Omit `fields` to discover names, then select up to 12.
+
+   ```json
+   {"target_id": 1234, "fields": ["mass", "position", "position.y"]}
+   ```
+
+   Script fields, including inherited private fields, and auto-properties are available. Native properties use a fixed list. Custom getters are never called. Arrays, lists and dictionaries have bounded previews (`item_limit`, default 8). Unity references return names and IDs.
+
+3. In unpaused Play Mode, start `watch_variables` with the current component ID.
+
+   ```json
+   {"action":"start","target_id":1234,"fields":["position.y","isKinematic"],"sample":"FixedUpdate","duration":5}
+   ```
+
+   Poll with `{"action":"get_job","job_id":"<returned id>","offset":0,"limit":50}`. Use a new JSON-RPC request ID each time. Use `stop` with the same job ID to finish early. Rows contain game seconds since the first sample, frame number and values in field order. Booleans map to 0 or 1. Statistics cover all samples so far, including the largest absolute jump between consecutive values and its destination index.
+
+   Sampling runs at the end of `FixedUpdate` or `Update`. Pausing suspends sampling. Only one recording is kept, with up to 8 channels and 4096 samples. A new recording or domain reload discards previous results. Retrieve the history before leaving Play Mode.
+
 ## Local C# snippets
 
 The `csharp-exec` tool uses the Unity Editor's bundled Roslyn compiler. Tested with Unity 6000.3.16f1 on Windows. The tool requires a loopback listener and explicit approval for each snippet.
