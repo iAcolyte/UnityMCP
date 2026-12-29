@@ -18,7 +18,7 @@ namespace UnityMCP.Editor.Core
         private static readonly object InstanceLock = new object();
 
         private const string ServerName = "UnityMCP";
-        internal const string ServerVersion = "3.0.1";
+        internal const string ServerVersion = "3.0.2";
         private const int MainThreadTimeoutSeconds = 30;
 
         private const string ServerInstructions =
@@ -30,9 +30,13 @@ WORKFLOW: find -> inspect -> modify -> verify. Use find_gameobject or get_scene_
 
 DISCOVERY: Call get_unity_guide with topic='getting_started' for workflow recipes and best practices. Call search_tools with no args for a category overview of all tools.
 
-VERIFICATION: Check read_console after refresh_unity or script changes to catch compile errors. Use describe_scene for a quick scene overview. Use diagnose to scan for missing references, shader issues, and build problems.
+VERIFICATION: Check read_console after refresh_unity or script changes. Use describe_scene for an overview and diagnose_scene for common problems.
 
-ASYNC JOBS: Build, test, and profiler operations return a job_id. Poll the same tool with action='get_job' until status is 'completed' or 'failed'.";
+DIAGNOSTICS: query_scene finds component IDs for inspect_runtime and watch_variables. Use inspect_physics for bodies and overlap, find_references for links, compare_prefabs for overrides. Prefer these over csharp-exec, which requires local manual approval.
+
+PERFORMANCE: See get_unity_guide topic='profiling'. Pass a completed run_profiler job_id to frame_analysis, profile_markers and gc_allocations. Use memory_snapshot before and after with baseline_id. Check source and retained frames before drawing conclusions. Editor results cannot establish device performance.
+
+ASYNC JOBS: Build, test, profiler and watch operations return a job_id. Poll the same tool with action='get_job' and a fresh JSON-RPC ID. For csharp-exec poll with job_id alone.";
 
         private const string CheckpointNudgeBlanket =
             " Save a checkpoint (manage_checkpoint action='save') before making changes.";

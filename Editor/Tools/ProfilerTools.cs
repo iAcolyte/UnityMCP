@@ -7,13 +7,14 @@ namespace UnityMCP.Editor.Tools
     /// <summary>
     /// Profile Unity Editor and runtime performance.
     /// </summary>
-    [MCPTool("run_profiler", "Manage profiler recording: start, stop, or poll job status", Category = "Profiler")]
+    [MCPTool("run_profiler", "Record Unity frames. Poll get_job, then pass job_id to frame_analysis, profile_markers or gc_allocations. Only retained Profiler history is available.", Category = "Profiler")]
     public static class ProfilerTools
     {
         [MCPAction("start", Description = "Start profiler recording, returns job_id for polling")]
         public static object Start(
             [MCPParam("duration_seconds", "Maximum recording duration in seconds (1-60)")] int durationSeconds = 10,
-            [MCPParam("include_frame_details", "Include per-frame data in results")] bool includeFrameDetails = false)
+            [MCPParam("include_frame_details", "Include per-frame data in results")] bool includeFrameDetails = false,
+            [MCPParam("warmup_seconds", "Exclude the first 0–30 seconds before recording.")] int warmupSeconds = 0)
         {
             try
             {
@@ -32,7 +33,8 @@ namespace UnityMCP.Editor.Tools
                     };
                 }
 
-                var job = ProfilerJobManager.StartJob(durationSeconds, includeFrameDetails);
+                warmupSeconds = Mathf.Clamp(warmupSeconds, 0, 30);
+                var job = ProfilerJobManager.StartJob(durationSeconds, includeFrameDetails, warmupSeconds);
                 if (job == null)
                 {
                     return new
@@ -48,6 +50,8 @@ namespace UnityMCP.Editor.Tools
                     job_id = job.jobId,
                     status = "recording",
                     target_duration_seconds = durationSeconds,
+                    warmup_seconds = warmupSeconds,
+                    source = job.source,
                     include_frame_details = includeFrameDetails,
                     message = $"Profiler recording started. Use profiler with action='get_job' and job_id '{job.jobId}' to poll status, or action='stop' to end early."
                 };
@@ -102,9 +106,9 @@ namespace UnityMCP.Editor.Tools
 
                 return new
                 {
-                    success = true,
+                    success = completedJob.status == ProfilerJobStatus.Completed,
                     job_id = completedJob.jobId,
-                    status = "completed",
+                    status = completedJob.status.ToString().ToLowerInvariant(),
                     job = completedJob.ToSerializable(includeDetails: true)
                 };
             }

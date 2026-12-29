@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
-using Unity.Profiling;
+using UnityEditorInternal;
 
 namespace UnityMCP.Editor.Services
 {
@@ -39,13 +39,13 @@ namespace UnityMCP.Editor.Services
             {
                 frame_index = frameIndex,
                 frame_time_ms = Math.Round(frameTimeMs, 3),
-                cpu_time_ms = Math.Round(cpuTimeMs, 3),
-                gpu_time_ms = Math.Round(gpuTimeMs, 3),
-                draw_calls = drawCalls,
-                triangles,
-                vertices,
-                total_allocated_memory_bytes = totalAllocatedMemoryBytes,
-                gc_allocated_memory_bytes = gcAllocatedMemoryBytes
+                cpu_time_ms = cpuTimeMs > 0 ? Math.Round(cpuTimeMs, 3) : (double?)null,
+                gpu_time_ms = gpuTimeMs > 0 ? Math.Round(gpuTimeMs, 3) : (double?)null,
+                draw_calls = drawCalls >= 0 ? drawCalls : (long?)null,
+                triangles = triangles >= 0 ? triangles : (int?)null,
+                vertices = vertices >= 0 ? vertices : (int?)null,
+                total_allocated_memory_bytes = totalAllocatedMemoryBytes >= 0 ? totalAllocatedMemoryBytes : (long?)null,
+                gc_allocated_memory_bytes = gcAllocatedMemoryBytes >= 0 ? gcAllocatedMemoryBytes : (long?)null
             };
         }
     }
@@ -74,11 +74,11 @@ namespace UnityMCP.Editor.Services
                 average_frame_time_ms = Math.Round(averageFrameTimeMs, 3),
                 min_frame_time_ms = Math.Round(minFrameTimeMs, 3),
                 max_frame_time_ms = Math.Round(maxFrameTimeMs, 3),
-                average_cpu_time_ms = Math.Round(averageCpuTimeMs, 3),
-                average_gpu_time_ms = Math.Round(averageGpuTimeMs, 3),
-                average_draw_calls = averageDrawCalls,
-                peak_allocated_memory_bytes = peakAllocatedMemoryBytes,
-                total_gc_allocated_bytes = totalGcAllocatedBytes
+                average_cpu_time_ms = averageCpuTimeMs > 0 ? Math.Round(averageCpuTimeMs, 3) : (double?)null,
+                average_gpu_time_ms = averageGpuTimeMs > 0 ? Math.Round(averageGpuTimeMs, 3) : (double?)null,
+                average_draw_calls = averageDrawCalls >= 0 ? averageDrawCalls : (long?)null,
+                peak_allocated_memory_bytes = peakAllocatedMemoryBytes >= 0 ? peakAllocatedMemoryBytes : (long?)null,
+                total_gc_allocated_bytes = totalGcAllocatedBytes >= 0 ? totalGcAllocatedBytes : (long?)null
             };
         }
     }
@@ -109,8 +109,11 @@ namespace UnityMCP.Editor.Services
         public List<ProfilerFrameData> frameData = new List<ProfilerFrameData>();
 
         // Computed statistics
-        [NonSerialized]
         public ProfilerStatistics statistics;
+        public string source;
+        public int unavailableFrames;
+        public int warmupSeconds;
+        [NonSerialized] internal ProfilerAnalysis analysis;
 
         /// <summary>
         /// Creates a new profiler job.
@@ -183,7 +186,7 @@ namespace UnityMCP.Editor.Services
 
             long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             long elapsedMs = nowMs - startedUnixMs;
-            return elapsedMs >= (targetDurationSeconds * 1000);
+            return elapsedMs >= ((targetDurationSeconds + warmupSeconds) * 1000);
         }
 
         /// <summary>
@@ -211,11 +214,11 @@ namespace UnityMCP.Editor.Services
                 averageFrameTimeMs = frameData.Average(f => f.frameTimeMs),
                 minFrameTimeMs = frameData.Min(f => f.frameTimeMs),
                 maxFrameTimeMs = frameData.Max(f => f.frameTimeMs),
-                averageCpuTimeMs = frameData.Average(f => f.cpuTimeMs),
-                averageGpuTimeMs = frameData.Average(f => f.gpuTimeMs),
-                averageDrawCalls = (int)frameData.Average(f => f.drawCalls),
+                averageCpuTimeMs = frameData.Where(f => f.cpuTimeMs > 0).Select(f => f.cpuTimeMs).DefaultIfEmpty().Average(),
+                averageGpuTimeMs = frameData.Where(f => f.gpuTimeMs > 0).Select(f => f.gpuTimeMs).DefaultIfEmpty().Average(),
+                averageDrawCalls = (int)frameData.Where(f => f.drawCalls >= 0).Select(f => f.drawCalls).DefaultIfEmpty(-1).Average(),
                 peakAllocatedMemoryBytes = frameData.Max(f => f.totalAllocatedMemoryBytes),
-                totalGcAllocatedBytes = frameData.Sum(f => f.gcAllocatedMemoryBytes)
+                totalGcAllocatedBytes = frameData.Any(f => f.gcAllocatedMemoryBytes < 0) ? -1 : frameData.Sum(f => f.gcAllocatedMemoryBytes)
             };
         }
 
@@ -231,7 +234,12 @@ namespace UnityMCP.Editor.Services
                 { "started_unix_ms", startedUnixMs },
                 { "target_duration_seconds", targetDurationSeconds },
                 { "elapsed_seconds", Math.Round(GetElapsedSeconds(), 2) },
-                { "captured_frame_count", capturedFrameCount }
+                { "captured_frame_count", capturedFrameCount },
+                { "source", source },
+                { "warmup_seconds", warmupSeconds },
+                { "unavailable_frames", unavailableFrames },
+                { "detailed_frames", analysis?.DetailedFrames },
+                { "analysis_available", status == ProfilerJobStatus.Completed && analysis != null }
             };
 
             if (finishedUnixMs > 0)
@@ -291,14 +299,9 @@ namespace UnityMCP.Editor.Services
         private static ProfilerJobStorage _storage;
         private static bool _isRecording;
 
-        // ProfilerRecorders for capturing data
-        private static ProfilerRecorder _frameTimeRecorder;
-        private static ProfilerRecorder _cpuTimeRecorder;
-        private static ProfilerRecorder _drawCallsRecorder;
-        private static ProfilerRecorder _trianglesRecorder;
-        private static ProfilerRecorder _verticesRecorder;
-        private static ProfilerRecorder _totalMemoryRecorder;
-        private static ProfilerRecorder _gcMemoryRecorder;
+        private static bool previousEnabled, previousEditor, recordingEditor;
+        private static int firstFrame, connection;
+        private static double startTime;
 
         /// <summary>
         /// Gets the currently recording job, if any.
@@ -332,6 +335,8 @@ namespace UnityMCP.Editor.Services
         {
             LoadFromSessionState();
             CleanupOrphanedJobs();
+            AssemblyReloadEvents.beforeAssemblyReload += BeforeReload;
+            EditorApplication.quitting += BeforeReload;
             EditorApplication.update -= OnEditorUpdate;
             EditorApplication.update += OnEditorUpdate;
         }
@@ -366,9 +371,9 @@ namespace UnityMCP.Editor.Services
                     _storage = new ProfilerJobStorage();
                 }
 
-                // Find the current recording job
-                _currentJob = _storage.jobs.FirstOrDefault(j => j.status == ProfilerJobStatus.Recording);
-                _isRecording = _currentJob != null;
+                // Native frame views cannot be resumed after a reload.
+                _currentJob = null;
+                _isRecording = false;
             }
         }
 
@@ -428,179 +433,112 @@ namespace UnityMCP.Editor.Services
             }
         }
 
+        private static void BeforeReload() => CancelRecording("Recording interrupted by reload or shutdown.");
+
         private static void OnEditorUpdate()
         {
-            if (!_isRecording || _currentJob == null)
+            if (!IsRecording) return;
+            if (ProfilerDriver.connectedProfiler != connection || !ProfilerDriver.enabled ||
+                ProfilerDriver.profileEditor != recordingEditor)
             {
+                CancelRecording("Profiler stopped or target changed.");
                 return;
             }
-
-            // Check if duration exceeded
-            if (_currentJob.HasExceededDuration())
+            int last = ProfilerDriver.lastFrameIndex;
+            double elapsed = EditorApplication.timeSinceStartup - startTime;
+            if (elapsed < _currentJob.warmupSeconds)
             {
+                firstFrame = last + 1;
+                return;
+            }
+            _currentJob.capturedFrameCount = Math.Max(0, last - firstFrame + 1);
+            if (elapsed >= _currentJob.warmupSeconds + _currentJob.targetDurationSeconds)
                 StopRecording();
-                return;
-            }
-
-            // Capture frame data
-            CaptureFrameData();
         }
 
-        private static void CaptureFrameData()
+        public static ProfilerJob StartJob(int durationSeconds, bool includeFrameDetails, int warmupSeconds = 0)
         {
-            if (_currentJob == null || !_isRecording)
-            {
-                return;
-            }
-
+            EnsureInitialized();
+            if (_isRecording) return null;
+            previousEnabled = ProfilerDriver.enabled;
+            previousEditor = ProfilerDriver.profileEditor;
+            connection = ProfilerDriver.connectedProfiler;
             try
             {
-                var frameData = new ProfilerFrameData
+                // Leave an existing Profiler session and its selected target intact.
+                if (!previousEnabled)
                 {
-                    frameIndex = _currentJob.capturedFrameCount,
-                    frameTimeMs = _frameTimeRecorder.Valid ? _frameTimeRecorder.LastValue / 1000000f : 0f,
-                    cpuTimeMs = _cpuTimeRecorder.Valid ? _cpuTimeRecorder.LastValue / 1000000f : 0f,
-                    gpuTimeMs = 0f, // GPU time requires different approach
-                    drawCalls = _drawCallsRecorder.Valid ? (int)_drawCallsRecorder.LastValue : 0,
-                    triangles = _trianglesRecorder.Valid ? (int)_trianglesRecorder.LastValue : 0,
-                    vertices = _verticesRecorder.Valid ? (int)_verticesRecorder.LastValue : 0,
-                    totalAllocatedMemoryBytes = _totalMemoryRecorder.Valid ? _totalMemoryRecorder.LastValue : 0,
-                    gcAllocatedMemoryBytes = _gcMemoryRecorder.Valid ? _gcMemoryRecorder.LastValue : 0
-                };
-
-                _currentJob.AddFrameData(frameData);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning($"[ProfilerJobManager] Error capturing frame data: {exception.Message}");
-            }
-        }
-
-        private static void StartRecorders()
-        {
-            try
-            {
-                _frameTimeRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Main Thread", 1);
-                _cpuTimeRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "CPU Total Frame Time", 1);
-                _drawCallsRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count", 1);
-                _trianglesRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count", 1);
-                _verticesRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Vertices Count", 1);
-                _totalMemoryRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Total Used Memory", 1);
-                _gcMemoryRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Used Memory", 1);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning($"[ProfilerJobManager] Error starting recorders: {exception.Message}");
-            }
-        }
-
-        private static void StopRecorders()
-        {
-            try
-            {
-                _frameTimeRecorder.Dispose();
-                _cpuTimeRecorder.Dispose();
-                _drawCallsRecorder.Dispose();
-                _trianglesRecorder.Dispose();
-                _verticesRecorder.Dispose();
-                _totalMemoryRecorder.Dispose();
-                _gcMemoryRecorder.Dispose();
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning($"[ProfilerJobManager] Error stopping recorders: {exception.Message}");
-            }
-        }
-
-        /// <summary>
-        /// Starts a new profiler recording job.
-        /// </summary>
-        public static ProfilerJob StartJob(int durationSeconds, bool includeFrameDetails)
-        {
-            lock (LockObject)
-            {
-                EnsureInitialized();
-
-                // Check for existing recording
-                if (_isRecording && _currentJob != null)
-                {
-                    return null; // Another recording is in progress
+                    ProfilerDriver.profileEditor = !EditorApplication.isPlaying;
+                    ProfilerDriver.enabled = true;
                 }
-
-                // Create new job
-                _currentJob = ProfilerJob.Create(durationSeconds, includeFrameDetails);
-                _storage.jobs.Add(_currentJob);
-                SaveToSessionState();
-
-                // Start recording
+                var job = ProfilerJob.Create(durationSeconds, includeFrameDetails);
+                recordingEditor = ProfilerDriver.profileEditor;
+                string identifier = ProfilerDriver.GetConnectionIdentifier(connection);
+                job.source = recordingEditor ? "Unity Editor" :
+                    identifier == "Editor" ? "Unity Editor (Play Mode)" : identifier;
+                job.warmupSeconds = warmupSeconds;
+                firstFrame = Math.Max(0, ProfilerDriver.lastFrameIndex + 1);
+                startTime = EditorApplication.timeSinceStartup;
+                _currentJob = job;
+                _storage.jobs.Add(job);
                 _isRecording = true;
-                StartRecorders();
-                UnityEngine.Profiling.Profiler.enabled = true;
-
-                return _currentJob;
+                SaveToSessionState();
+                return job;
+            }
+            catch
+            {
+                Restore();
+                throw;
             }
         }
 
-        /// <summary>
-        /// Stops the current profiler recording.
-        /// </summary>
+        private static void Restore()
+        {
+            if (!previousEnabled && ProfilerDriver.connectedProfiler == connection &&
+                ProfilerDriver.profileEditor == recordingEditor)
+            {
+                ProfilerDriver.enabled = false;
+                ProfilerDriver.profileEditor = previousEditor;
+            }
+            _isRecording = false;
+            _currentJob = null;
+        }
+
         public static ProfilerJob StopRecording()
         {
-            lock (LockObject)
+            if (!IsRecording) return null;
+            var job = _currentJob;
+            try
             {
-                if (!_isRecording || _currentJob == null)
-                {
-                    return null;
-                }
-
-                // Stop recording
-                StopRecorders();
-                UnityEngine.Profiling.Profiler.enabled = false;
-                _isRecording = false;
-
-                // Finalize job
-                _currentJob.Complete();
-                SaveToSessionState();
-
-                var completedJob = _currentJob;
-                _currentJob = null;
-
-                return completedJob;
+                if (ProfilerDriver.connectedProfiler != connection || ProfilerDriver.profileEditor != recordingEditor ||
+                    EditorApplication.timeSinceStartup - startTime < job.warmupSeconds)
+                    throw new InvalidOperationException("Target changed or warmup incomplete.");
+                if (!previousEnabled) ProfilerDriver.enabled = false;
+                job.capturedFrameCount = 0;
+                job.analysis = new ProfilerAnalysis();
+                job.analysis.Read(job, firstFrame, ProfilerDriver.lastFrameIndex);
+                if (job.frameData.Count == 0)
+                    throw new InvalidOperationException("No recorded frames. Check the Profiler target and Play Mode.");
+                job.Complete();
             }
+            catch (Exception ex) { job.SetError(ex.Message); }
+            finally { Restore(); }
+            SaveToSessionState();
+            return job;
         }
 
-        /// <summary>
-        /// Gets a job by ID.
-        /// </summary>
         public static ProfilerJob GetJob(string jobId)
         {
-            lock (LockObject)
-            {
-                EnsureInitialized();
-                return _storage.jobs.FirstOrDefault(j => j.jobId == jobId);
-            }
+            EnsureInitialized();
+            return _storage.jobs.FirstOrDefault(j => j.jobId == jobId);
         }
 
-        /// <summary>
-        /// Cancels the current recording with an error.
-        /// </summary>
         public static void CancelRecording(string reason)
         {
-            lock (LockObject)
-            {
-                if (!_isRecording || _currentJob == null)
-                {
-                    return;
-                }
-
-                StopRecorders();
-                UnityEngine.Profiling.Profiler.enabled = false;
-                _isRecording = false;
-
-                _currentJob.SetError(reason);
-                SaveToSessionState();
-                _currentJob = null;
-            }
+            if (!IsRecording) return;
+            _currentJob.SetError(reason);
+            Restore();
+            SaveToSessionState();
         }
     }
 }
