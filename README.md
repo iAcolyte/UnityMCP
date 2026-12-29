@@ -19,6 +19,24 @@ Releases now ship on a dedicated `latest` branch, and every native plugin in the
 
 ---
 
+## Performance investigation
+
+Agents can request the complete workflow with `get_unity_guide` and `{"topic":"profiling"}`. Use a repeatable scenario. Check `profiler://state` before recording and keep MCP traffic low during capture. UnityMCP preserves an active Profiler recording.
+
+| Tool | Example arguments | What to check |
+|---|---|---|
+| `memory_snapshot` | `{}` | Save the Editor counter snapshot ID. |
+| `run_profiler` | `{"action":"start","warmup_seconds":1,"duration_seconds":3}` | Save the job ID and reproduce the operation after warmup. |
+| `run_profiler` | `{"action":"get_job","job_id":"…"}` | Wait for completion. Verify the source, captured frame count and unavailable frames. |
+| `frame_analysis` | `{"job_id":"…","target_fps":72}` | Mean FPS, P50/P95/P99 timings in ms, slowest frames and counts above 13.89 ms. |
+| `profile_markers` | `{"job_id":"…","filter":"Physics","sort":"self"}` | Rank main-thread marker costs by self time, inclusive time, peak call or call count. |
+| `gc_allocations` | `{"job_id":"…","limit":10}` | Per-frame allocation spikes and direct parents of recorded main-thread GC.Alloc samples. |
+| `memory_snapshot` | `{"baseline_id":"…"}` | Compare signed deltas for allocated, reserved, managed used and managed heap bytes. |
+
+Analysis covers up to 500 recent frames retained by Unity. Detailed marker analysis is limited to the newest complete frames within one million main-thread samples. Check `detailed_frames` before interpreting attribution. The frame counter includes allocations outside that scope. Missing timings are null. Percentiles use nearest rank. Over-budget frames do not establish dropped headset frames. Editor counter deltas include profiling overhead and cannot establish a leak by themselves.
+
+Results are retained for five jobs and 16 memory snapshots. Domain reload discards detailed analysis and snapshots. Each poll requires a fresh JSON-RPC ID.
+
 ## Scene queries and runtime inspection
 
 These tools read loaded scene components in the Editor. They do not execute supplied C# or require the snippet window. Use them with trusted clients because private fields may contain sensitive data.

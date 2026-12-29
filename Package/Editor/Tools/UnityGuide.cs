@@ -162,6 +162,19 @@ namespace UnityMCP.Editor.Tools
 - `manage_texture` - Import settings and texture configuration.
 - `manage_asset` - Search and manage material/texture assets.",
 
+            ["profiling"] = @"# Performance investigation
+
+1. Define the scenario, target, warmup and frame budget. Confirm the active scene. Use profiler://state to check the current target. In Play Mode reproduce the same actions for each capture.
+2. Call memory_snapshot before the operation. Save snapshot_id.
+3. Call run_profiler with action='start', warmup_seconds=1 and duration_seconds=3. If Unity Profiler is already recording its target is preserved. Keep MCP traffic minimal during the capture.
+4. After warmup plus duration, poll run_profiler with action='get_job', job_id and a fresh JSON-RPC ID. Use action='stop' to finish early after warmup. Check status and error. The analysis tools require a completed job in the current domain.
+5. Call memory_snapshot again with baseline_id set to the first snapshot_id. Deltas are signed changes in Editor counters. They include Editor activity and profiler overhead and do not prove a leak.
+6. Pass the same job_id to frame_analysis with target_fps=72 for a 13.89 ms budget. Check source, frame_count, unavailable_frames, frame_ms.p95, frame_ms.p99 and over_budget. Null means unavailable. Over-budget samples cannot establish headset frame drops.
+7. Call profile_markers with sort='self' for direct costs, 'inclusive' for subtrees, 'peak' for spikes or 'calls' for frequency. Use filter for a marker name fragment. Inclusive times overlap.
+8. Use gc_allocations for frame totals and the direct parents of main-thread GC.Alloc samples. Attribution and frame totals can differ. Check counter_frames, detailed_frames and missing_metadata.
+
+Only the latest 500 retained frames are analyzed. Marker analysis covers a suffix of complete main-thread frames up to one million samples. Check coverage, repeat short captures when necessary, and never report Editor timing as device performance. Keep the last five jobs and 16 memory snapshots in mind. Reloading scripts discards detailed data.",
+
             ["debugging"] = @"# Debugging Guide
 
 ## Console Reading Workflow
@@ -181,12 +194,11 @@ namespace UnityMCP.Editor.Tools
 4. Use `vision_capture` to visually verify the scene state.
 5. Use `manage_selection` action='set' then action='get' to focus on specific objects.
 
-## Profiler Workflow (Performance)
-1. Start a capture with `run_profiler` action='start' specifying duration.
-2. This returns a job_id immediately (async operation).
-3. Poll `run_profiler` action='get_job' with the job_id until status is 'completed'.
-4. Results include frame times, CPU/GPU usage, memory stats, and top functions.
-5. Look for frames exceeding 16.67ms (60fps target) or 33.33ms (30fps target).
+## Runtime and physics
+Use query_scene to filter components, inspect_runtime to discover fields and watch_variables in Play Mode to track changes. Use inspect_physics to check colliders and joints. Use find_references to locate serialized links and compare_prefabs to check overrides. Only use csharp-exec for trusted snippets approved in Unity.
+
+## Profiler Workflow
+Call get_unity_guide with topic='profiling' for run_profiler, frame_analysis, profile_markers, gc_allocations and memory_snapshot.
 
 ## Common Error Patterns and Fixes
 - 'Can't add component because class doesn't exist': Script has compilation errors or class name doesn't match filename. Check `read_console` for compile errors.
@@ -319,7 +331,7 @@ All long-running operations (build, test, profiler) follow the same pattern:
 ## Performance Investigation
 1. `run_profiler` action='start' -> start profiling session.
 2. `run_profiler` action='get_job' -> poll until complete.
-3. Analyze frame times and hotspots in the results.
+3. Pass the job_id to frame_analysis, profile_markers and gc_allocations. See get_unity_guide topic='profiling'.
 4. `get_scene_hierarchy` -> check for excessive object counts.
 5. `manage_component` action='inspect' -> inspect suspected expensive components.
 6. Make optimizations, then re-profile to verify improvement.
@@ -553,7 +565,7 @@ EditorPrefs are per-machine editor settings, NOT project settings. They persist 
 
 ## Discovering More Tools
 - `search_tools` with no args for a full category listing.
-- `get_unity_guide` with a topic for detailed guidance: scene, gameobjects, scripting, materials, debugging, building, ui, canvas_ui, input_actions, project_settings, workflows.
+- `get_unity_guide` with a topic for detailed guidance: scene, gameobjects, scripting, materials, debugging, profiling, building, ui, canvas_ui, input_actions, project_settings, workflows.
 - `diagnose_scene` to scan for missing references, shader issues, and build problems."
         };
 
@@ -568,6 +580,7 @@ Call get_unity_guide with a topic parameter for detailed guidance on each area:
 - **scripting** - Script lifecycle, creation-to-attachment workflow, and common component patterns.
 - **materials** - Material/shader pipeline, texture import settings, and common property names.
 - **debugging** - Console reading, diagnostic workflows, profiler usage, and common error fixes.
+- **profiling** - Frame budgets, CPU/GPU percentiles, main-thread markers, GC allocations and memory deltas.
 - **building** - Build pipeline, test execution, platform targeting, and async job polling.
 - **ui** - UI Toolkit querying, Canvas setup, and EventSystem requirements.
 - **canvas_ui** - Canvas UI building tools: AI workflow loop, templates, anchor presets, style properties, and best practices.
@@ -592,7 +605,7 @@ Call get_unity_guide with a topic parameter for detailed guidance on each area:
         /// </summary>
         [MCPTool("get_unity_guide", "Returns guidance on Unity tools, conventions, and workflow recipes. New session? Start with topic='getting_started'. Use topic='workflows' for tool chaining recipes.", Category = "Guide", ReadOnlyHint = true)]
         public static object Guide(
-            [MCPParam("topic", "Topic to get guidance on", Enum = new[] { "getting_started", "scene", "gameobjects", "scripting", "materials", "debugging", "building", "ui", "canvas_ui", "input_actions", "project_settings", "workflows" })] string topic = null)
+            [MCPParam("topic", "Topic to get guidance on", Enum = new[] { "getting_started", "scene", "gameobjects", "scripting", "materials", "debugging", "profiling", "building", "ui", "canvas_ui", "input_actions", "project_settings", "workflows" })] string topic = null)
         {
             try
             {
