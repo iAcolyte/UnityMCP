@@ -18,7 +18,7 @@ namespace UnityMCP.Editor.Core
         private static readonly object InstanceLock = new object();
 
         private const string ServerName = "UnityMCP";
-        internal const string ServerVersion = "3.0.0";
+        internal const string ServerVersion = "3.0.1";
         private const int MainThreadTimeoutSeconds = 30;
 
         private const string ServerInstructions =
